@@ -55,7 +55,7 @@ const SHANWORD_CHANCE = 0.67;
 // Daily at 8:00 AM LA time
 const DAILY_CRON = '0 8 * * *';
 
-// Holiday greetings, posted to general with an @everyone ping right before the daily word/quote.
+// Holiday greetings, posted to general with an @everyone ping in place of the daily word/quote.
 // Each date is either fixed (month/day), the nth weekday of a month (weekday 0 = Sunday),
 // or Easter. Remove a line to stop pinging for that holiday.
 const HOLIDAYS = [
@@ -908,7 +908,7 @@ client.once(Events.ClientReady, async () => {
         try {
             const generalChannel = await fetchGeneralChannel();
 
-            // Holiday greeting goes out first; if it fails, the daily word/quote still posts
+            // Holiday greeting replaces the daily word/quote; if it fails to send, they post as normal
             const holiday = getHolidayFor(getLosAngelesNowParts());
 
             if (holiday) {
@@ -918,6 +918,7 @@ client.once(Events.ClientReady, async () => {
                         allowedMentions: { parse: ['everyone'] }
                     });
                     console.log(`Posted holiday message for ${holiday.name}.`);
+                    return;
                 } catch (err) {
                     console.error(`Failed to post holiday message for ${holiday.name}:`, err);
                 }

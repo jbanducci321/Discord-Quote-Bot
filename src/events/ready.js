@@ -6,6 +6,7 @@ import { startDailyPostJob } from '../jobs/dailyPost.js';
 import { startReminderJob } from '../jobs/reminders.js';
 import { startBirthdayJob } from '../jobs/birthdays.js';
 import { startBackupJob } from '../jobs/backups.js';
+import { startDogOddsJob } from '../jobs/dogFacts.js';
 
 // Runs once when the bot logs in: checks the database, caches members, starts every scheduled job
 export async function handleReady() {
@@ -27,6 +28,7 @@ export async function handleReady() {
     startReminderJob();
     startBirthdayJob();
     startBackupJob();
+    startDogOddsJob();
     startDailyPostJob();
 
     console.log(`Daily quote scheduler started (${APP_TIMEZONE}).`);

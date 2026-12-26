@@ -15,3 +15,9 @@ export const RIG_BUST_CHANCE = 0.8;
 
 // Chance (0-1) that the daily word is a Shannafied word instead of the real Wordnik word of the day
 export const SHANWORD_CHANCE = 0.67;
+
+// Random dog fact replies in general. The chance per message (0-1) follows how many people read
+// Wikipedia's "Dog" page: 5,000 views in a day = 0.25%. Raise DOG_VIEWS_DIVISOR for fewer facts.
+export const DOG_VIEWS_DIVISOR = 2_000_000;
+export const DOG_FACT_MAX_CHANCE = 0.05;
+export const DOG_FACT_DEFAULT_CHANCE = 0.0025; // Used until Wikipedia's count has loaded

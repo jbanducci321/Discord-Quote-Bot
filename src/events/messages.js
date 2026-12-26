@@ -1,4 +1,5 @@
 import { BOT_CHANNEL_ID, GENERAL_CHANNEL_ID } from '../config.js';
+import { maybeReplyWithDogFact } from '../jobs/dogFacts.js';
 import { messageDeletionPenalties } from '../utils/security.js';
 
 // Reactions and message-deletion penalties for normal (non-command) messages
@@ -76,6 +77,11 @@ export async function handleMessage(message) {
             if (entry.words.some(word => content.includes(word))) {
                 await message.react(entry.emoji);
             }
+        }
+
+        // Skips notices like joins, boosts and pins
+        if (!message.system) {
+            await maybeReplyWithDogFact(message);
         }
     } catch (err) {
         console.error('Message handler failed:', err);

@@ -27,6 +27,27 @@ jobs:
         run: |
           mkdir -p deploy_bundle
           cp index.js deploy-commands.js db.js package.json package-lock.json deploy_bundle/
+          cp -r src deploy_bundle/
+
+      # Loads every bot file from a copy of the bundle before anything is uploaded,
+      # so a missing file or bad import fails here and the live bot keeps running.
+      # index.js and deploy-commands.js only get a syntax check because running
+      # them would log in to Discord.
+      - name: Check the bundle loads
+        run: |
+          cp -r deploy_bundle bundle_check
+          cd bundle_check
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --check index.js
+          node --check deploy-commands.js
+          for file in $(grep -oE "\./[A-Za-z0-9_/.-]+\.js" index.js deploy-commands.js -h); do test -f "$file"; done
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const files = fs.readdirSync('src', { recursive: true }).filter(f => f.endsWith('.js'));
+            for (const file of files) await import('./src/' + file);
+            console.log('Loaded ' + files.length + ' files.');
+            process.exit(0);
+          "
 
       # sftp_only is required here: PebbleHost only exposes a restricted SFTP
       # daemon (no shell/exec access), and this action's default exclude

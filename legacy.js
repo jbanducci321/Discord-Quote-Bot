@@ -9,7 +9,7 @@
 // exactly as it was. Anything NOT listed here (fetchGeneralChannel,
 // getRandomQuote, formatQuote, rememberLastQuote, lastPostedQuoteId,
 // client.users.fetch, MY_FRIEND_NEIL, pingNeilInGeneral) is still live in
-// index.js and would just need to be imported/passed in to revive a section.
+// src/ and would just need to be imported/passed in to revive a section.
 
 // ============================================================
 // SECTION 1: Hourly random quote posting (@everyone ping)

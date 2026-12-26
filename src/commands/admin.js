@@ -1,6 +1,8 @@
 import { ChannelType } from 'discord.js';
 import { BOT_CHANNEL_ID } from '../config.js';
 import { client } from '../client.js';
+import { sendBackupToJacob } from '../jobs/backups.js';
+import { rejectIfNotJacob } from '../utils/security.js';
 
 async function deletebotmessage(interaction) {
     try {
@@ -76,6 +78,21 @@ async function deletebotmessage(interaction) {
     }
 }
 
+async function backup(interaction) {
+    if (await rejectIfNotJacob(interaction)) return;
+
+    await interaction.deferReply({ ephemeral: true });
+
+    try {
+        await sendBackupToJacob();
+        await interaction.editReply('💾 Backup sent, check your DMs.');
+    } catch (err) {
+        console.error('Backup command failed:', err);
+        await interaction.editReply('❌ Backup failed. Make sure your DMs are open, then check the console.');
+    }
+}
+
 export const adminCommands = {
+    backup,
     deletebotmessage
 };

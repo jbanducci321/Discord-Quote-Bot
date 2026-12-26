@@ -209,6 +209,10 @@ const commands = [
         .setDescription('Post a random joke'),
 
     new SlashCommandBuilder()
+        .setName('backup')
+        .setDescription('DM Jacob a backup of the quote bot tables. Can only be used by Jacob.'),
+
+    new SlashCommandBuilder()
         .setName('deletebotmessage')
         .setDescription('Delete the bot’s messages in bot channel'),
     

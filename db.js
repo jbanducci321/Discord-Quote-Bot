@@ -12,11 +12,15 @@ import mysql from 'mysql2/promise';
 // });
 
 //Daniel
-const pool = mysql.createPool({
+const connectionSettings = {
     host: "jw0ch9vofhcajqg7.cbetxkdyhwsb.us-east-1.rds.amazonaws.com",
     user: process.env.DB_USERNAME,
     password: process.env.DB_PASSWORD,
-    database: "u2d8f0jswasdnehx",
+    database: "u2d8f0jswasdnehx"
+};
+
+const pool = mysql.createPool({
+    ...connectionSettings,
     connectionLimit: 8,
     waitForConnections: true
 });
@@ -46,5 +50,11 @@ pool.query = async (...args) => {
         return await rawQuery(...args);
     }
 };
+
+// A separate connection outside the pool, for work that changes session settings (see data/backup.js).
+// The caller has to close it.
+export function openConnection() {
+    return mysql.createConnection(connectionSettings);
+}
 
 export default pool;

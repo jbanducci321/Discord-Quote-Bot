@@ -52,7 +52,48 @@ jobs:
       # sftp_only is required here: PebbleHost only exposes a restricted SFTP
       # daemon (no shell/exec access), and this action's default exclude
       # support relies on rsync, which needs to run a remote command over SSH.
+      #
+      # PebbleHost sometimes drops the connection before any files are sent, so the
+      # upload gets up to 3 tries. If all 3 fail, the job fails and the bot is not restarted.
       - name: Upload bundle via SFTP
+        id: upload_1
+        continue-on-error: true
+        uses: wlixcc/SFTP-Deploy-Action@v1.2.6
+        with:
+          username: ${{ secrets.PEBBLEHOST_SFTP_USERNAME }}
+          password: ${{ secrets.PEBBLEHOST_SFTP_PASSWORD }}
+          server: ${{ secrets.PEBBLEHOST_SFTP_HOST }}
+          port: ${{ secrets.PEBBLEHOST_SFTP_PORT }}
+          sftp_only: true
+          local_path: './deploy_bundle/*'
+          remote_path: '/'
+          delete_remote_files: false
+
+      - name: Wait before second try
+        if: steps.upload_1.outcome == 'failure'
+        run: sleep 15
+
+      - name: Upload bundle via SFTP (second try)
+        id: upload_2
+        if: steps.upload_1.outcome == 'failure'
+        continue-on-error: true
+        uses: wlixcc/SFTP-Deploy-Action@v1.2.6
+        with:
+          username: ${{ secrets.PEBBLEHOST_SFTP_USERNAME }}
+          password: ${{ secrets.PEBBLEHOST_SFTP_PASSWORD }}
+          server: ${{ secrets.PEBBLEHOST_SFTP_HOST }}
+          port: ${{ secrets.PEBBLEHOST_SFTP_PORT }}
+          sftp_only: true
+          local_path: './deploy_bundle/*'
+          remote_path: '/'
+          delete_remote_files: false
+
+      - name: Wait before last try
+        if: steps.upload_2.outcome == 'failure'
+        run: sleep 30
+
+      - name: Upload bundle via SFTP (last try)
+        if: steps.upload_2.outcome == 'failure'
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
         with:
           username: ${{ secrets.PEBBLEHOST_SFTP_USERNAME }}

@@ -50,15 +50,7 @@ export async function stopAllReminderLoopsForUser(userId) {
         [userId]
     );
 
-    for (const row of rows) {
-        const interval = activeReminderLoops.get(row.id);
-
-        if (interval) {
-            clearInterval(interval);
-            activeReminderLoops.delete(row.id);
-        }
-    }
-
+    // Delete before clearing the loops, or the next poll could start a loop for a row about to vanish
     if (rows.length > 0) {
         await pool.query(
             `
@@ -69,10 +61,20 @@ export async function stopAllReminderLoopsForUser(userId) {
         );
     }
 
+    for (const row of rows) {
+        const interval = activeReminderLoops.get(row.id);
+
+        if (interval) {
+            clearInterval(interval);
+            activeReminderLoops.delete(row.id);
+        }
+    }
+
     return rows.length;
 }
 
-// Reminder checker: every minute LA time
+// Reminder checker: every minute LA time. Also picks up reminders that already triggered but have no
+// loop running, so ones that were still going when the bot restarted carry on by themselves.
 export function startReminderJob() {
     cron.schedule(REMINDER_POLL_CRON, async () => {
         try {
@@ -90,25 +92,37 @@ export function startReminderJob() {
                 SELECT id, user_id, username, reminder_message, remind_at
                 FROM quote_bot_reminders
                 WHERE is_active = 1
-                  AND has_triggered = 0
                   AND remind_at <= ?
                 `,
                 [nowString]
             );
 
             for (const row of rows) {
-                await pool.query(
-                `
-                UPDATE quote_bot_reminders
-                SET has_triggered = 1,
-                    is_active = 1
-                WHERE id = ?
-                `,
-                [row.id]
-            );
+                if (activeReminderLoops.has(row.id)) {
+                    continue;
+                }
 
-                await startReminderLoop(row);
-                console.log(`Started reminder loop for reminder ${row.id}.`);
+                // One failure must not block the others; it gets retried on the next poll
+                try {
+                    const [result] = await pool.query(
+                        `
+                        UPDATE quote_bot_reminders
+                        SET has_triggered = 1
+                        WHERE id = ? AND is_active = 1
+                        `,
+                        [row.id]
+                    );
+
+                    // Stopped by its owner since the query above
+                    if (result.affectedRows === 0) {
+                        continue;
+                    }
+
+                    await startReminderLoop(row);
+                    console.log(`Started reminder loop for reminder ${row.id}.`);
+                } catch (err) {
+                    console.error(`Failed to start reminder ${row.id}, will retry:`, err);
+                }
             }
         } catch (err) {
             console.error('Failed reminder poll:', err);

@@ -8,7 +8,6 @@ export const GUILD_ID = process.env.GUILD_ID;
 export const APP_TIMEZONE = 'America/Los_Angeles';
 
 export const DANIEL_USER_ID = process.env.DANIEL_DISCORD_ID;
-export const MY_FRIEND_NEIL = process.env.NEIL_DISCORD_ID;
 export const JACOB_USER_ID = process.env.JACOB_USER_ID;
 
 // Blackjack hit draws are rigged against this one user only — everyone else plays fair odds

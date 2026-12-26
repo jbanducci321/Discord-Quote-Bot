@@ -5,7 +5,6 @@ import { cacheServerMemberIds } from '../utils/discord.js';
 import { startDailyPostJob } from '../jobs/dailyPost.js';
 import { startReminderJob } from '../jobs/reminders.js';
 import { startBirthdayJob } from '../jobs/birthdays.js';
-import { startNeilPingJobs } from '../jobs/neilPings.js';
 
 // Runs once when the bot logs in: checks the database, caches members, starts every scheduled job
 export async function handleReady() {
@@ -24,10 +23,9 @@ export async function handleReady() {
         console.error('Failed to cache server member IDs:', err);
     }
 
-    startDailyPostJob();
     startReminderJob();
     startBirthdayJob();
-    startNeilPingJobs();
+    startDailyPostJob();
 
     console.log(`Daily quote scheduler started (${APP_TIMEZONE}).`);
     console.log(`Birthday scheduler started (${APP_TIMEZONE}).`);

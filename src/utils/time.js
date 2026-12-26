@@ -11,7 +11,7 @@ export function getLosAngelesNowParts() {
         hour: 'numeric',
         minute: 'numeric',
         second: 'numeric',
-        hour12: false
+        hourCycle: 'h23'
     });
 
     const parts = formatter.formatToParts(now);
@@ -38,24 +38,26 @@ export function buildReminderDateString(year, month, day, hour, minute) {
     return `${yyyy}-${mm}-${dd} ${hh}:${min}:00`;
 }
 
-export function isFutureReminder(month, day, hour, minute) {
+// Year in which a reminder for this month/day should fire: this year, or the next year the date
+// exists in if it has already gone by (Feb 29 can skip ahead a few years). Returns null for a
+// time that already passed today, since that is far more likely a typo than a year-long reminder.
+export function getReminderYear(month, day, hour, minute) {
     const now = getLosAngelesNowParts();
 
-    const currentNumber =
-        now.year * 100000000 +
-        now.month * 1000000 +
-        now.day * 10000 +
-        now.hour * 100 +
-        now.minute;
+    if (month === now.month && day === now.day) {
+        const isLaterToday = hour * 60 + minute > now.hour * 60 + now.minute;
+        return isLaterToday ? now.year : null;
+    }
 
-    const targetNumber =
-        now.year * 100000000 +
-        month * 1000000 +
-        day * 10000 +
-        hour * 100 +
-        minute;
+    const alreadyPassed = month < now.month || (month === now.month && day < now.day);
+    let year = alreadyPassed ? now.year + 1 : now.year;
 
-    return targetNumber > currentNumber;
+    // Day 0 of the following month is the last day of this one
+    while (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) {
+        year++;
+    }
+
+    return year;
 }
 
 export function isValidMonthDay(month, day) {

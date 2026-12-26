@@ -8,7 +8,7 @@
 // that no longer exist in index.js, plus the original commented-out code
 // exactly as it was. Anything NOT listed here (fetchGeneralChannel,
 // getRandomQuote, formatQuote, rememberLastQuote, lastPostedQuoteId,
-// client.users.fetch, MY_FRIEND_NEIL, pingNeilInGeneral) is still live in
+// client.users.fetch) is still live in
 // src/ and would just need to be imported/passed in to revive a section.
 
 // ============================================================
@@ -163,8 +163,8 @@ const SIX_SEVEN_VICTIM = process.env.SHANNYN_DISCORD_ID; // AKA Shannyn
 // SECTION 4: Neil's class reminder DMs
 //
 // DMed Neil directly 30 minutes before each of his four recurring classes.
-// Replaced by the general-channel ping system (pingNeilInGeneral, still live
-// in index.js) plus the /myfriendneil on/off toggle.
+// Replaced by general-channel pings plus a /myfriendneil on/off toggle, which
+// were later removed too. MY_FRIEND_NEIL was process.env.NEIL_DISCORD_ID.
 // ============================================================
 
 //Every Tuesday, Thursday at 3:30 PM LA time

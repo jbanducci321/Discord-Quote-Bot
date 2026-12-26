@@ -1,5 +1,5 @@
 import pool from '../../db.js';
-import { getLosAngelesNowParts, buildReminderDateString, isFutureReminder, isValidMonthDay } from '../utils/time.js';
+import { buildReminderDateString, getReminderYear, isValidMonthDay } from '../utils/time.js';
 import { stopAllReminderLoopsForUser } from '../jobs/reminders.js';
 
 async function setreminder(interaction) {
@@ -17,17 +17,18 @@ async function setreminder(interaction) {
         return;
     }
 
-    if (!isFutureReminder(month, day, hour, minute)) {
+    const year = getReminderYear(month, day, hour, minute);
+
+    if (year === null) {
         await interaction.reply({
-            content: 'That reminder time must be later than the current LA time.',
+            content: 'That time has already passed today (LA time).',
             ephemeral: true
         });
         return;
     }
 
-    const now = getLosAngelesNowParts();
     const remindAt = buildReminderDateString(
-        now.year,
+        year,
         month,
         day,
         hour,
@@ -51,7 +52,7 @@ async function setreminder(interaction) {
     await interaction.reply({
         content:
             `✅ Reminder set.\n` +
-            `Time: **${month}/${day} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}** LA time\n` +
+            `Time: **${month}/${day}/${year} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}** LA time\n` +
             `Message: **${message}**\n\n` +
             `When it triggers, I will DM you every 10 seconds until you use **/stopreminder**.`,
         ephemeral: true

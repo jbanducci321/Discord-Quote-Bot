@@ -1,7 +1,6 @@
 import { ChannelType } from 'discord.js';
-import { BOT_CHANNEL_ID, MY_FRIEND_NEIL } from '../config.js';
+import { BOT_CHANNEL_ID } from '../config.js';
 import { client } from '../client.js';
-import { toggleNeilPings } from '../jobs/neilPings.js';
 
 async function deletebotmessage(interaction) {
     try {
@@ -77,26 +76,6 @@ async function deletebotmessage(interaction) {
     }
 }
 
-async function myfriendneil(interaction) {
-    if (interaction.user.id === MY_FRIEND_NEIL) {
-        await interaction.reply({
-            content: '❌ You cannot toggle this yourself, Neil.',
-            ephemeral: true
-        });
-        return;
-    }
-
-    const neilPingsEnabled = toggleNeilPings();
-
-    await interaction.reply({
-        content: neilPingsEnabled
-            ? '🔔 Neil\'s class pings in this server are now **ON**.'
-            : '🔕 Neil\'s class pings in this server are now **OFF**.',
-        ephemeral: true
-    });
-}
-
 export const adminCommands = {
-    deletebotmessage,
-    myfriendneil
+    deletebotmessage
 };

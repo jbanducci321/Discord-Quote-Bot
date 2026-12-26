@@ -46,6 +46,39 @@ export async function getDailyFact() {
     return fact;
 }
 
+// A random notable event from this month/day in history, picked from Wikipedia's curated list.
+// Gives up after 10 seconds, same as the useless fact.
+export async function getOnThisDayEvent(month, day) {
+    const date = `${String(month).padStart(2, '0')}/${String(day).padStart(2, '0')}`;
+
+    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/${date}`, {
+        headers: { 'User-Agent': 'discord-bot/1.0' }, // Wikipedia asks for one
+        signal: AbortSignal.timeout(10000)
+    });
+
+    if (!res.ok) {
+        throw new Error(`Wikipedia API error: ${res.status}`);
+    }
+
+    const data = await res.json();
+    const events = (data.selected ?? []).filter(event => event.text && event.year != null);
+
+    if (events.length === 0) {
+        throw new Error(`Wikipedia returned no events for ${date}.`);
+    }
+
+    const event = events[Math.floor(Math.random() * events.length)];
+
+    return {
+        year: event.year < 0 ? `${-event.year} BC` : `${event.year}`,
+        // Drops notes about Wikipedia's own images, like "(pictured)" or "(painting shown)"
+        text: event.text
+            .replace(/\s*\([^()]*\b(?:pictured|shown|depicted)\b[^()]*\)/gi, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+    };
+}
+
 export async function getRandomJoke(category = 'Any') {
     const url =
         `https://v2.jokeapi.dev/joke/${category}`;

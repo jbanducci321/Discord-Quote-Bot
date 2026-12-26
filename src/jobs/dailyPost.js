@@ -3,7 +3,7 @@ import { SnowflakeUtil, escapeMarkdown } from 'discord.js';
 import { APP_TIMEZONE, SHANWORD_CHANCE } from '../config.js';
 import { client } from '../client.js';
 import { getLosAngelesNowParts } from '../utils/time.js';
-import { getDailyFact, getDailyWord } from '../utils/apis.js';
+import { getDailyFact, getDailyWord, getOnThisDayEvent } from '../utils/apis.js';
 import { fetchGeneralChannel } from '../utils/discord.js';
 import {
     formatQuote,
@@ -39,27 +39,50 @@ function isShantagonizeBypassDayInLosAngeles() {
     return now.year === 2026 && now.month === 9 && now.day === 6;
 }
 
-// Adds today's useless fact to the end of the daily post. If the fact can't be fetched or
-// doesn't fit, the post goes out without it.
-async function addDailyFact(content) {
-    try {
-        // The fact is outside text, so break up any @ to make sure it can never ping anyone
-        const fact = escapeMarkdown(await getDailyFact()).replaceAll('@', '@\u200b');
-        const withFact = `${content}\n\n🤓 **Useless Fact**\n${fact}`;
-
-        if (withFact.length > MAX_MESSAGE_LENGTH) {
-            console.warn('Daily fact left out because the post would be too long.');
-            return content;
-        }
-
-        return withFact;
-    } catch (err) {
-        console.error('Failed to fetch daily fact:', err);
-        return content;
-    }
+// For text from outside sites: keeps it from breaking the formatting or pinging anyone
+function cleanOutsideText(text) {
+    return escapeMarkdown(text).replaceAll('@', '@\u200b');
 }
 
-// Posts the word + quote + useless fact, or a greeting on holidays
+async function getUselessFactSection() {
+    return `🤓 **Useless Fact**\n${cleanOutsideText(await getDailyFact())}`;
+}
+
+async function getOnThisDaySection() {
+    const { month, day } = getLosAngelesNowParts();
+    const event = await getOnThisDayEvent(month, day);
+
+    return `📅 **On This Day**\n**${event.year}**: ${cleanOutsideText(event.text)}`;
+}
+
+// Adds the extra sections to the end of the daily post. Any that can't be fetched or don't fit
+// are left out. To add another, write a function that returns its text and list it here.
+async function addDailyExtras(content) {
+    const results = await Promise.allSettled([
+        getUselessFactSection(),
+        getOnThisDaySection()
+    ]);
+
+    for (const result of results) {
+        if (result.status === 'rejected') {
+            console.error('Failed to fetch part of the daily post:', result.reason);
+            continue;
+        }
+
+        const withSection = `${content}\n\n${result.value}`;
+
+        if (withSection.length > MAX_MESSAGE_LENGTH) {
+            console.warn('Part of the daily post was left out because it would be too long.');
+            continue;
+        }
+
+        content = withSection;
+    }
+
+    return content;
+}
+
+// Posts the word + quote + extras, or a greeting on holidays
 async function postDaily() {
     try {
         const generalChannel = await fetchGeneralChannel();
@@ -146,7 +169,7 @@ async function postDaily() {
             }
 
             await generalChannel.send({
-                content: await addDailyFact(
+                content: await addDailyExtras(
                     dailyWordText +
                     `☀️ **Daily Quote**\n${formatQuote(overrideRow)}`
                 )
@@ -168,7 +191,7 @@ async function postDaily() {
         }
 
         await generalChannel.send({
-            content: await addDailyFact(
+            content: await addDailyExtras(
                 dailyWordText +
                 `☀️ **Daily Quote**\n${formatQuote(row)}`
             )

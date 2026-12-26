@@ -66,6 +66,10 @@ export async function handleMessage(message) {
                 words: ['67', '6 7', 'six seven', 'sixseven', 'sixty seven', 'brainrot'],
                 emoji: '1501600308172689438'
             },
+            {
+                words: ['thank you'],
+                emoji: '1586206405336109136' // thank_you_danny
+            },
         ];
 
         for (const entry of keywordReactions) {

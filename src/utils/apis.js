@@ -26,6 +26,26 @@ export async function getDailyWord() {
     };
 }
 
+// Today's useless fact. Gives up after 10 seconds so a slow API can't hold up the daily post.
+export async function getDailyFact() {
+    const res = await fetch('https://uselessfacts.jsph.pl/api/v2/facts/today?language=en', {
+        signal: AbortSignal.timeout(10000)
+    });
+
+    if (!res.ok) {
+        throw new Error(`Useless Facts API error: ${res.status}`);
+    }
+
+    const data = await res.json();
+    const fact = data.text?.trim();
+
+    if (!fact) {
+        throw new Error('Useless Facts API returned no fact.');
+    }
+
+    return fact;
+}
+
 export async function getRandomJoke(category = 'Any') {
     const url =
         `https://v2.jokeapi.dev/joke/${category}`;

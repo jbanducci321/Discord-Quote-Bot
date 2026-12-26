@@ -1,9 +1,9 @@
 import cron from 'node-cron';
-import { SnowflakeUtil } from 'discord.js';
+import { SnowflakeUtil, escapeMarkdown } from 'discord.js';
 import { APP_TIMEZONE, SHANWORD_CHANCE } from '../config.js';
 import { client } from '../client.js';
 import { getLosAngelesNowParts } from '../utils/time.js';
-import { getDailyWord } from '../utils/apis.js';
+import { getDailyFact, getDailyWord } from '../utils/apis.js';
 import { fetchGeneralChannel } from '../utils/discord.js';
 import {
     formatQuote,
@@ -22,6 +22,9 @@ const DAILY_CRON = `0 ${DAILY_POST_HOUR} * * *`;
 // A missed post is only made up before this hour (LA time), so nobody gets pinged late at night
 const CATCH_UP_CUTOFF_HOUR = 22;
 
+// Discord rejects messages longer than this
+const MAX_MESSAGE_LENGTH = 2000;
+
 const MAY_FIRST_OVERRIDE_QUOTE_ID = 16; // Shannyn's favorite quote
 
 // For a 'special' birthday surprise
@@ -36,7 +39,27 @@ function isShantagonizeBypassDayInLosAngeles() {
     return now.year === 2026 && now.month === 9 && now.day === 6;
 }
 
-// Posts the quote + word, or a greeting on holidays
+// Adds today's useless fact to the end of the daily post. If the fact can't be fetched or
+// doesn't fit, the post goes out without it.
+async function addDailyFact(content) {
+    try {
+        // The fact is outside text, so break up any @ to make sure it can never ping anyone
+        const fact = escapeMarkdown(await getDailyFact()).replaceAll('@', '@\u200b');
+        const withFact = `${content}\n\n🤓 **Useless Fact**\n${fact}`;
+
+        if (withFact.length > MAX_MESSAGE_LENGTH) {
+            console.warn('Daily fact left out because the post would be too long.');
+            return content;
+        }
+
+        return withFact;
+    } catch (err) {
+        console.error('Failed to fetch daily fact:', err);
+        return content;
+    }
+}
+
+// Posts the word + quote + useless fact, or a greeting on holidays
 async function postDaily() {
     try {
         const generalChannel = await fetchGeneralChannel();
@@ -123,9 +146,10 @@ async function postDaily() {
             }
 
             await generalChannel.send({
-                content:
+                content: await addDailyFact(
                     dailyWordText +
                     `☀️ **Daily Quote**\n${formatQuote(overrideRow)}`
+                )
             });
 
             rememberLastQuote(overrideRow);
@@ -144,9 +168,10 @@ async function postDaily() {
         }
 
         await generalChannel.send({
-            content:
+            content: await addDailyFact(
                 dailyWordText +
                 `☀️ **Daily Quote**\n${formatQuote(row)}`
+            )
         });
 
         await markQuoteUsedInDailyCycle(row.id);

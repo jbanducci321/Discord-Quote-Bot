@@ -54,7 +54,7 @@ jobs:
       # support relies on rsync, which needs to run a remote command over SSH.
       #
       # PebbleHost sometimes drops the connection before any files are sent, so the
-      # upload gets up to 3 tries. If all 3 fail, the job fails and the bot is not restarted.
+      # upload gets up to 5 tries. If all 5 fail, the job fails and the bot is not restarted.
       - name: Upload bundle via SFTP
         id: upload_1
         continue-on-error: true
@@ -88,12 +88,50 @@ jobs:
           remote_path: '/'
           delete_remote_files: false
 
-      - name: Wait before last try
+      - name: Wait before third try
         if: steps.upload_2.outcome == 'failure'
         run: sleep 30
 
-      - name: Upload bundle via SFTP (last try)
+      - name: Upload bundle via SFTP (third try)
+        id: upload_3
         if: steps.upload_2.outcome == 'failure'
+        continue-on-error: true
+        uses: wlixcc/SFTP-Deploy-Action@v1.2.6
+        with:
+          username: ${{ secrets.PEBBLEHOST_SFTP_USERNAME }}
+          password: ${{ secrets.PEBBLEHOST_SFTP_PASSWORD }}
+          server: ${{ secrets.PEBBLEHOST_SFTP_HOST }}
+          port: ${{ secrets.PEBBLEHOST_SFTP_PORT }}
+          sftp_only: true
+          local_path: './deploy_bundle/*'
+          remote_path: '/'
+          delete_remote_files: false
+
+      - name: Wait before fourth try
+        if: steps.upload_3.outcome == 'failure'
+        run: sleep 60
+
+      - name: Upload bundle via SFTP (fourth try)
+        id: upload_4
+        if: steps.upload_3.outcome == 'failure'
+        continue-on-error: true
+        uses: wlixcc/SFTP-Deploy-Action@v1.2.6
+        with:
+          username: ${{ secrets.PEBBLEHOST_SFTP_USERNAME }}
+          password: ${{ secrets.PEBBLEHOST_SFTP_PASSWORD }}
+          server: ${{ secrets.PEBBLEHOST_SFTP_HOST }}
+          port: ${{ secrets.PEBBLEHOST_SFTP_PORT }}
+          sftp_only: true
+          local_path: './deploy_bundle/*'
+          remote_path: '/'
+          delete_remote_files: false
+
+      - name: Wait before last try
+        if: steps.upload_4.outcome == 'failure'
+        run: sleep 90
+
+      - name: Upload bundle via SFTP (last try)
+        if: steps.upload_4.outcome == 'failure'
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
         with:
           username: ${{ secrets.PEBBLEHOST_SFTP_USERNAME }}

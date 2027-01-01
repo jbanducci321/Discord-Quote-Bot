@@ -14,6 +14,7 @@ import {
 } from '../data/quotes.js';
 import { getNextCycleShanword, markShanwordUsedInCycle, getShanwordById } from '../data/shanwords.js';
 import { getHolidayFor } from './holidays.js';
+import { JAPAN_TRIP_HEADING, isJapanTrip, postJapanTripDaily } from './japanTrip.js';
 
 // Daily at 8:00 AM LA time
 const DAILY_POST_HOUR = 8;
@@ -100,6 +101,16 @@ async function postDaily() {
                 return;
             } catch (err) {
                 console.error(`Failed to post holiday message for ${holiday.name}:`, err);
+            }
+        }
+
+        // Japan trip only: same post in Japanese; if it fails to send, the English one posts as normal
+        if (isJapanTrip(getLosAngelesNowParts())) {
+            try {
+                await postJapanTripDaily(generalChannel);
+                return;
+            } catch (err) {
+                console.error('Failed to post the Japan trip message:', err);
             }
         }
 
@@ -220,7 +231,9 @@ async function hasPostedToday(channel, now) {
 
         const found = messages.some(message =>
             message.author.id === client.user.id &&
-            (message.content.startsWith('📚 **Daily Word**') || message.content === holiday?.message)
+            (message.content.startsWith('📚 **Daily Word**') ||
+                message.content.startsWith(JAPAN_TRIP_HEADING) || // japanTrip.js
+                message.content === holiday?.message)
         );
 
         if (found) return true;

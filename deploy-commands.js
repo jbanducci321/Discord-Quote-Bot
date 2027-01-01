@@ -236,11 +236,6 @@ const commands = [
         .setName('bjsolo')
         .setDescription('Play a solo game of blackjack against the bot'),
 
-    // Temporary, for the Japan trip (src/jobs/japanTrip.js).
-    new SlashCommandBuilder()
-        .setName('testtranslate')
-        .setDescription('Testing something'),
-
 ].map(command => command.toJSON());
 
 const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);

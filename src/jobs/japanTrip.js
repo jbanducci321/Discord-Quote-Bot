@@ -3,7 +3,6 @@ import fetch from 'node-fetch';
 import { SHANWORD_CHANCE } from '../config.js';
 import {
     getNextDailyCycleQuote,
-    getRandomQuote,
     markQuoteUsedInDailyCycle,
     rememberLastQuote
 } from '../data/quotes.js';
@@ -12,8 +11,7 @@ import { getDailyFact, getDailyWord, getOnThisDayEvent } from '../utils/apis.js'
 import { getLosAngelesNowParts } from '../utils/time.js';
 
 // One-time Japan trip: the 8 AM post is in Japanese from 1/8/2027 through 1/24/2027 (LA time).
-// To remove it, delete this file and every line that mentions japanTrip in dailyPost.js and
-// commands/index.js, plus /testtranslate in deploy-commands.js.
+// To remove it, delete this file and everything that uses it in dailyPost.js.
 const TRIP_YEAR = 2027;
 const TRIP_MONTH = 1;
 const TRIP_FIRST_DAY = 8;
@@ -217,29 +215,3 @@ export async function postJapanTripDaily(channel) {
         console.error('Japan trip post was sent, but a later step failed:', err);
     }
 }
-
-// =========================
-// /testtranslate
-// =========================
-
-// Privately shows whoever runs it a sample of the post. Uses a fully random quote and never marks anything as used.
-async function testtranslate(interaction) {
-    await interaction.deferReply({ ephemeral: true });
-
-    const quote = await getRandomQuote();
-
-    if (!quote) {
-        await interaction.editReply({ content: 'No quotes found.' });
-        return;
-    }
-
-    const [first, ...rest] = await buildMessages(getApiWordSection(), quote);
-
-    await interaction.editReply(first);
-
-    for (const message of rest) {
-        await interaction.followUp({ ...message, ephemeral: true });
-    }
-}
-
-export const japanTripCommands = { testtranslate };

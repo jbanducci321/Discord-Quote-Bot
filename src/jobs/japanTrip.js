@@ -9,7 +9,6 @@ import {
 } from '../data/quotes.js';
 import { getNextCycleShanword, markShanwordUsedInCycle } from '../data/shanwords.js';
 import { getDailyFact, getDailyWord, getOnThisDayEvent } from '../utils/apis.js';
-import { rejectIfNotJacob } from '../utils/security.js';
 import { getLosAngelesNowParts } from '../utils/time.js';
 
 // One-time Japan trip: the 8 AM post is in Japanese from 1/8/2027 through 1/24/2027 (LA time).
@@ -223,10 +222,8 @@ export async function postJapanTripDaily(channel) {
 // /testtranslate
 // =========================
 
-// Shows Jacob a sample of the post. Uses a fully random quote and never marks anything as used.
+// Privately shows whoever runs it a sample of the post. Uses a fully random quote and never marks anything as used.
 async function testtranslate(interaction) {
-    if (await rejectIfNotJacob(interaction)) return;
-
     await interaction.deferReply({ ephemeral: true });
 
     const quote = await getRandomQuote();

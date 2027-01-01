@@ -236,11 +236,10 @@ const commands = [
         .setName('bjsolo')
         .setDescription('Play a solo game of blackjack against the bot'),
 
-    // Temporary, for the Japan trip (src/jobs/japanTrip.js). Hidden from everyone but server admins.
+    // Temporary, for the Japan trip (src/jobs/japanTrip.js).
     new SlashCommandBuilder()
         .setName('testtranslate')
-        .setDescription('Can only be used by Jacob.')
-        .setDefaultMemberPermissions(0),
+        .setDescription('Testing something'),
 
 ].map(command => command.toJSON());
 
